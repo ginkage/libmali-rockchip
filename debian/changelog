@@ -1,3 +1,13 @@
+libmali (1.10-1+rk1) unstable; urgency=medium
+
+  * hook: be libmali's glvnd EGL vendor, with per-application routing
+    (/etc/mali/app.json); X11 displays go to Mesa
+  * mali-switch: switch between valhall_kbase + libmali and panthor + Mesa;
+    libmali's ICDs, GBM and WSI layer resolve only in mali mode
+  * scripts/install-rk-gpu.sh: install the RK3588 stack from GitHub releases
+
+ -- Ivan Podogov <ginkage.uk@gmail.com>  Sat, 28 Nov 2026 15:20:42 +0000
+
 libmali (1.10-1) unstable; urgency=medium
 
   * libmali: import Vulkan headers v1.4.303

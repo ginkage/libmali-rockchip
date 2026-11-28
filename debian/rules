@@ -9,6 +9,7 @@ override_dh_clean:
 	dh_clean
 	rm -rf libmali-*/
 	rm -rf debian/libmali-*/
+	rm -f debian/libmali-*.postinst debian/libmali-*.prerm
 
 override_dh_auto_configure:
 	for target in $(TARGETS); do \
@@ -16,7 +17,8 @@ override_dh_auto_configure:
 		dh_auto_configure --builddirectory=$$name -- \
 			-Dlibrary=$$target \
 			-Dvendor-package=true \
-			-Dglvnd=true; \
+			-Dglvnd=true \
+			-Dmali-switch=true; \
 	done
 
 override_dh_auto_build:
@@ -27,6 +29,8 @@ override_dh_auto_install:
 		export name=$$(basename $$target .so); \
 		dh_auto_install --builddirectory=$$name \
 			--destdir=debian/$$name; \
+		cp debian/libmali.postinst.in debian/$$name.postinst; \
+		cp debian/libmali.prerm.in debian/$$name.prerm; \
 	done
 
 %:

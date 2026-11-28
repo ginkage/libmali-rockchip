@@ -109,6 +109,13 @@ else
   wrapper_libdir = get_option('libdir')
 endif
 
+# mali-switch owns the linker path to the vendor dir, and the WSI layer moves in
+# there, so that the Panthor mode gets none of libmali's ICDs, GBM or layer
+mali_switch = get_option('mali-switch')
+if mali_switch and not vendor_package
+  error('mali-switch requires a vendor package')
+endif
+
 # Wrap library name : version
 gbm_wrappers = {'gbm' : '1'}
 egl_wrappers = {'EGL' : '1'}
@@ -275,7 +282,7 @@ foreach name, values : map
     lib_source = join_paths('data/vulkan/lib', arch, 'libVkLayer_window_system_integration.so')
     install_data(
         lib_source,
-        install_dir: get_option('libdir')
+        install_dir: mali_switch ? wrapper_libdir : get_option('libdir')
     )
   endif
 
@@ -333,16 +340,30 @@ custom_target(
   install_dir : get_option('sysconfdir') / 'profile.d',
   install : true)
 
-if vendor_package
+ld_conf = '00-' + arch + '-mali.conf'
+
+if mali_switch
+  configure_file(
+    input : 'scripts/mali-switch.in',
+    output : 'mali-switch',
+    configuration : {
+      'VENDOR_LIBDIR' : get_option('prefix') / wrapper_libdir,
+      'LD_CONF' : '/etc/ld.so.conf.d' / ld_conf,
+    },
+    install_dir : get_option('sbindir'),
+    install_mode : 'rwxr-xr-x')
+elif vendor_package
   # Install vendor ld config
   custom_target(
     'vendor ld config',
-    output : '00-' + arch + '-mali.conf',
+    output : ld_conf,
     command : ['echo', get_option('prefix') / wrapper_libdir],
     capture : true,
     install_dir : '/etc/ld.so.conf.d',
     install : true)
-elif get_option('khr-header')
+endif
+
+if not vendor_package and get_option('khr-header')
   # Install optional KHR header
   install_data(
     'include/KHR/mali_khrplatform.h',

@@ -18,6 +18,8 @@ option('wrappers', type: 'boolean', value: true,
        description: 'Install with wrappers (default: true)')
 option('glvnd', type: 'boolean', value: false,
        description: 'Make the hook library a glvnd EGL vendor instead of providing EGL and GLES wrappers (default: false)')
+option('mali-switch', type: 'boolean', value: false,
+       description: 'Leave the vendor dir off the linker path, with the WSI layer in it, for mali-switch to turn on (default: false)')
 
 option('version', type: 'string', value: '',
        description: 'deprecated')

@@ -10,9 +10,10 @@
 #   data/vulkan/VkLayer_window_system_integration.json.in            (manifest template)
 #
 # The manifest's "library_path" is rewritten to @LIB@ so meson's existing sed step
-# turns it into the bare soname. libmali installs the .so into libdir (resolved via
-# ldconfig), not next to the manifest, so the artifact's relative "./..." path would
-# not resolve.
+# turns it into the bare soname. libmali installs the .so into libdir, or with
+# -Dmali-switch=true into the vendor dir (resolved via ldconfig only in mali mode),
+# not next to the manifest, so the artifact's relative "./..." path would not
+# resolve.
 #
 # Note: this only refreshes the 64-bit (arm64) layer; the 32-bit blob under
 # data/vulkan/lib/arm/ is left untouched. The .json.in is shared by both arches.

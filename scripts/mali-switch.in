@@ -1,0 +1,99 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# mali-switch {mali|panthor|status}: switch the GPU between the vendor stack (valhall_kbase from
+# mali-valhall-g610-dkms + libmali) and the upstream one (panthor + Mesa). The package installs
+# libmali's ICDs, GBM and WSI layer into @VENDOR_LIBDIR@, where nothing finds them unless this
+# script puts that directory on the linker path. It owns two files, which no package ships, so
+# upgrades keep the mode. The switch takes effect after a reboot.
+#
+#   /etc/modprobe.d/blacklist-rk-gpu.conf       which kernel driver is blacklisted
+#   @LD_CONF@
+#                                               @VENDOR_LIBDIR@ on the linker path: libgbm.so.1, the
+#                                               Vulkan and OpenCL ICDs and the WSI layer; their
+#                                               manifests name bare sonames from there
+#
+# libmali-hook, libmali's glvnd EGL vendor, stays installed in both modes, and declines without
+# /dev/mali0.
+set -eu
+
+LIBDIR=@VENDOR_LIBDIR@
+BL=/etc/modprobe.d/blacklist-rk-gpu.conf
+LD=@LD_CONF@
+
+need_root() { [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }; }
+
+# Every "blacklist <driver>" line under /etc/modprobe.d, as "<driver> (<file>)"
+blacklisted() {
+	grep -HsE '^[[:space:]]*blacklist[[:space:]]+(panthor|valhall_kbase)' /etc/modprobe.d/*.conf |
+		awk -F: '{split($2, w, " "); printf "%s (%s) ", w[2], $1}'
+}
+
+status() {
+	running=none
+	lsmod | grep -q '^valhall_kbase ' && running=valhall_kbase
+	lsmod | grep -q '^panthor ' && running=panthor
+	echo "running driver:   $running"
+	echo "blacklisted:      $(blacklisted)"
+	echo "libmali ld path:  $([ -e "$LD" ] && echo on || echo off)"
+}
+
+write_blacklist() {
+	cat > "$BL" <<EOF
+# Written by mali-switch ($1 mode): the GPU driver that must not bind the Mali GPU.
+blacklist $2
+EOF
+	# Others' files that blacklist the driver this mode needs are left alone, but they win.
+	others=$(grep -lsE "^[[:space:]]*blacklist[[:space:]]+$3([[:space:]]|\$)" /etc/modprobe.d/*.conf | grep -vx "$BL" || true)
+	[ -z "$others" ] || echo "warning: $3 is also blacklisted in $others; remove that line for $1 mode" >&2
+}
+
+# The modprobe configuration is copied into the initramfs: refresh it if a GPU driver is in there.
+update_initramfs() {
+	img=/boot/initrd.img-$(uname -r)
+	if [ -e "$img" ] && command -v update-initramfs >/dev/null &&
+	   lsinitramfs "$img" 2>/dev/null | grep -qE '/(panthor|valhall_kbase)\.ko'; then
+		update-initramfs -u
+	fi
+}
+
+case "${1:-status}" in
+mali)
+	need_root
+	modinfo valhall_kbase >/dev/null 2>&1 || echo "warning: no valhall_kbase module for $(uname -r) (install mali-valhall-g610-dkms)" >&2
+	write_blacklist mali panthor valhall_kbase
+	echo "$LIBDIR" > "$LD"
+	ldconfig
+	update_initramfs
+	status
+	echo "Reboot to switch to mali."
+	;;
+panthor)
+	need_root
+	write_blacklist panthor valhall_kbase panthor
+	rm -f "$LD"
+	ldconfig
+	update_initramfs
+	status
+	echo "Reboot to switch to panthor."
+	;;
+configure)
+	# Package installation: until a mode is chosen, keep libmali on the linker path, as the package
+	# itself did before mali-switch, and leave the kernel drivers alone.
+	need_root
+	[ -e "$BL" ] || echo "$LIBDIR" > "$LD"
+	ldconfig
+	;;
+off)
+	# Package removal: forget the vendor stack, leave panthor free to bind.
+	need_root
+	rm -f "$LD" "$BL"
+	ldconfig
+	;;
+status)
+	status
+	;;
+*)
+	echo "usage: $0 {mali|panthor|status}" >&2
+	exit 1
+	;;
+esac

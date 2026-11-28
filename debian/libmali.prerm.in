@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+# Leaving the vendor stack: take libmali off the linker path and drop mali-switch's blacklist, so
+# panthor and Mesa take over after the next reboot.
+if [ "$1" = remove ] && [ -x /usr/sbin/mali-switch ]; then
+	/usr/sbin/mali-switch off || true
+fi
+#DEBHELPER#

@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+# Keep the mode mali-switch has chosen. Without one, put libmali on the linker path, as the package
+# did before mali-switch, and leave the kernel drivers alone.
+if [ "$1" = configure ] && [ -x /usr/sbin/mali-switch ]; then
+	/usr/sbin/mali-switch configure
+fi
+#DEBHELPER#
