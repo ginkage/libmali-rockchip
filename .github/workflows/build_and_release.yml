@@ -35,6 +35,7 @@ jobs:
             libstdc++6 \
             libgbm-dev \
             libdrm-dev \
+            libglvnd-dev \
             libx11-6 \
             libx11-dev \
             libx11-xcb1 \

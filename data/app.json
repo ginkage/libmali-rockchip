@@ -1,0 +1,26 @@
+{
+    // Per-application EGL routing for libmali-hook as a glvnd vendor (CIX's app.json format).
+    // Matched against the executable name (basename of argv[0], not truncated like /proc/<pid>/comm).
+    // Unlisted applications use libmali (GLES only) on Wayland and GBM, and Mesa on X11.
+
+    "file_format_version" : "0.0.1",
+
+    // Always libmali, even if also listed below.
+    "mali" : [
+        "gnome-shell",
+        "Xwayland"
+    ],
+
+    // Mesa EGL with zink on libmali's Vulkan: applications that need desktop GL on Wayland.
+    "mesa" : [
+        "eglgears_wayland",
+        "glmark2-wayland"
+    ],
+
+    // Mesa software rendering.
+    "swrast" : {
+        "enable" : true,
+        "apps" : [
+        ]
+    }
+}

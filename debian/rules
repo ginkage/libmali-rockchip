@@ -15,7 +15,8 @@ override_dh_auto_configure:
 		export name=$$(basename $$target .so); \
 		dh_auto_configure --builddirectory=$$name -- \
 			-Dlibrary=$$target \
-			-Dvendor-package=true; \
+			-Dvendor-package=true \
+			-Dglvnd=true; \
 	done
 
 override_dh_auto_build:

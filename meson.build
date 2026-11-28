@@ -85,6 +85,10 @@ if not has_gbm and not has_egl
   build_hook = false
 endif
 
+# glvnd's libEGL, libGLESv1_CM and libGLESv2 take the place of the EGL and GLES
+# wrappers, with the hook library as libmali's glvnd EGL vendor
+glvnd = get_option('glvnd') and build_hook and has_egl
+
 if wrappers
   message('Provide wrappers')
 
@@ -219,6 +223,10 @@ foreach name, values : map
     continue
   endif
 
+  if glvnd and name in ['egl', 'glesv1_cm', 'glesv2']
+    continue
+  endif
+
   foreach wrapper, version : wrapper_libs
     shared_library(
       wrapper,
@@ -308,6 +316,13 @@ foreach name, values : map
     name : name,
     description : 'Mali GPU User-Space Binary Driver Wrappers')
 endforeach
+
+if glvnd
+  install_data('data/glvnd/10_mali.json',
+    install_dir : get_option('datadir') / 'glvnd' / 'egl_vendor.d')
+  install_data('data/app.json',
+    install_dir : get_option('sysconfdir') / 'mali')
+endif
 
 # Install RT thread priority config
 custom_target(

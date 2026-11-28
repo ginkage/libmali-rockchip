@@ -8,6 +8,7 @@ Build-Depends: debhelper (>= 11),
                libstdc++6,
                libgbm-dev,
                libdrm-dev,
+               libglvnd-dev,
 Standards-Version: 4.1.3
 Section: libs
 Homepage: https://github.com/rockchip-linux/libmali

@@ -30,7 +30,7 @@ Architecture: $arch
 Provides: libmali
 Conflicts: libmali
 Replaces: libmali
-Depends: \${shlibs:Depends}, \${misc:Depends}
+Depends: \${shlibs:Depends}, \${misc:Depends}, libegl1, libgles2
 Description: Mali GPU User-Space Binary Drivers
 EOF
 done

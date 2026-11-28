@@ -36,13 +36,42 @@ if has_egl
   libhook_cflags += '-DHAS_EGL'
 endif
 
+libhook_src = ['hook.c']
+libhook_link = [libmali]
+
+if glvnd
+  # Make the hook library a glvnd EGL vendor: see egl_vendor.c
+  app_config = get_option('sysconfdir') / 'mali' / 'app.json'
+  if not app_config.startswith('/')
+    app_config = get_option('prefix') / app_config
+  endif
+
+  libapp_config = static_library(
+    'app_config',
+    'app_config.c',
+    gnu_symbol_visibility : 'hidden',
+    pic : true)
+
+  libhook_src += 'egl_vendor.c'
+  libhook_cflags += '-DMALI_APP_CONFIG="' + app_config + '"'
+  libhook_dep += dependency('libglvnd', version : '>= 1.2.0')
+  libhook_link += libapp_config
+
+  test('app_config', executable('test_app_config',
+    'tests/test_app_config.c',
+    link_with : libapp_config))
+endif
+
 libhook = shared_library(
   'mali-hook',
-  'hook.c',
+  libhook_src,
   c_args : libhook_cflags,
   include_directories : libhook_inc,
   dependencies : libhook_dep,
-  link_with : libmali,
+  link_with : libhook_link,
+  # The hook's own references to the functions it overrides must not bind to
+  # glvnd's libEGL, which exports the same names when this is a glvnd vendor.
+  link_args : ['-Wl,-Bsymbolic-functions'],
   install : true,
   version : mali_version)
 
