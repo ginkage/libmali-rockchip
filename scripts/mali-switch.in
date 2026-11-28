@@ -47,19 +47,23 @@ EOF
 	[ -z "$others" ] || echo "warning: $3 is also blacklisted in $others; remove that line for $1 mode" >&2
 }
 
-# The modprobe configuration is copied into the initramfs: refresh it if a GPU driver is in there.
+# The modprobe configuration is copied into the initramfs: refresh them if a GPU driver is in one.
+# Every installed kernel, not the running one: in an image build's chroot, that is the host's.
 update_initramfs() {
-	img=/boot/initrd.img-$(uname -r)
-	if [ -e "$img" ] && command -v update-initramfs >/dev/null &&
-	   lsinitramfs "$img" 2>/dev/null | grep -qE '/(panthor|valhall_kbase)\.ko'; then
-		update-initramfs -u
-	fi
+	command -v update-initramfs >/dev/null || return 0
+	for img in /boot/initrd.img-*; do
+		if [ -e "$img" ] && lsinitramfs "$img" 2>/dev/null | grep -qE '/(panthor|valhall_kbase)\.ko'; then
+			update-initramfs -u -k all
+			return
+		fi
+	done
 }
 
 case "${1:-status}" in
 mali)
 	need_root
-	modinfo valhall_kbase >/dev/null 2>&1 || echo "warning: no valhall_kbase module for $(uname -r) (install mali-valhall-g610-dkms)" >&2
+	find /lib/modules -name 'valhall_kbase.ko*' | grep -q . ||
+		echo "warning: no valhall_kbase module (install mali-valhall-g610-dkms and the kernel headers)" >&2
 	write_blacklist mali panthor valhall_kbase
 	echo "$LIBDIR" > "$LD"
 	ldconfig

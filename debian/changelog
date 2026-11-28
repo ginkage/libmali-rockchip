@@ -1,3 +1,11 @@
+libmali (1.10-1+rk2) unstable; urgency=medium
+
+  * mali-switch: check for valhall_kbase and refresh the initramfs of every
+    installed kernel, not only of the running one (in an image build's
+    chroot, that is the host's)
+
+ -- Ivan Podogov <ginkage.uk@gmail.com>  Sat, 28 Nov 2026 21:06:41 +0000
+
 libmali (1.10-1+rk1) unstable; urgency=medium
 
   * hook: be libmali's glvnd EGL vendor, with per-application routing

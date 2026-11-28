@@ -19,7 +19,7 @@ sh install-rk-gpu.sh -n   # dry run: what would be downloaded and installed
 sh install-rk-gpu.sh      # install (asks for sudo and for apt's confirmation), then reboot
 ```
 
-It checks the kernel patches first, replaces every installed package built from Mesa's source with the `+rk` build (they are version-locked together), removes the standalone `libvulkan-wsi-layer` package (it diverts the layer bundled here), installs the kernel headers DKMS needs if they are missing, pins the Mesa and Xwayland builds (`/etc/apt/preferences.d/rk-gpu.pref`), and runs `mali-switch mali`.
+It replaces every installed package built from Mesa's source with the `+rk` build (they are version-locked together), installs the kernel headers DKMS needs if they are missing, pins the Mesa and Xwayland builds (`/etc/apt/preferences.d/rk-gpu.pref`), and runs `mali-switch mali`.
 
 The WSI layer reports the Mali driver as it is, because the `+rk` Mesa trusts it to pass rendering fences on to the compositor. With a stock Mesa, set `WSI_REPORT_LAYERED_DRIVER=1`, or zink waits for every frame before presenting it.
 
