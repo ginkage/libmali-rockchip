@@ -28,9 +28,11 @@ for p in $(dpkg-query -W -f '${db:Status-Abbrev} ${Package} ${source:Package}\n'
 	fetch mesa-cix "${p%%:*}_[^/]*%2Bcix"
 done
 # DKMS builds the module for every kernel with headers: Armbian's package, at the installed kernel's version.
+# The kernel package names the branch: /etc/armbian-release has no BRANCH until the first boot.
 . /etc/armbian-release
-h=linux-headers-$BRANCH-$LINUXFAMILY
-hdr=; dpkg-query -W -f '${db:Status-Abbrev}' "$h" 2>/dev/null | grep -q '^ii' || hdr="$h=$(dpkg-query -W -f '${Version}' "linux-image-$BRANCH-$LINUXFAMILY")"
+img=$(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' "linux-image-*-$LINUXFAMILY" 2>/dev/null | awk '$1 ~ /^.i/ {print $2; exit}')
+h=linux-headers-${img#linux-image-}
+hdr=; dpkg-query -W -f '${db:Status-Abbrev}' "$h" 2>/dev/null | grep -q '^.i' || hdr="$h=$(dpkg-query -W -f '${Version}' "$img")"
 if [ -n "$dry" ]; then ls "$dir"; apt-get -s install $hdr "$dir"/*.deb | grep -E '^(Inst|Remv)|upgraded'; exit; fi
 # Keep these builds: a newer distro Mesa or Xwayland would otherwise replace them (and drop the Mali changes).
 printf 'Package: src:mesa\nPin: version /\\+cix/\nPin-Priority: 1001\n\nPackage: xwayland\nPin: version /\\+cixmali/\nPin-Priority: 1001\n' > /etc/apt/preferences.d/rk-gpu.pref
