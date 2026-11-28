@@ -10,7 +10,7 @@ On Armbian with the `edge` kernel, built with the kernel patches from [mali-dkms
 |---|---|---|
 | `mali-valhall-g610-dkms` | [ginkage/mali-dkms](https://github.com/ginkage/mali-dkms) | the Mali kernel driver (`valhall_kbase`, DKMS) |
 | `libmali-valhall-g610-g29p1` | this one | libmali, the hook library, the Vulkan WSI layer |
-| the installed Mesa packages, `+rk` | [ginkage/mesa-cix](https://github.com/ginkage/mesa-cix) (branch `rk/mesaaco`) | the mesaaco PPA's Mesa plus zink on libmali (desktop GL 4.6) |
+| the installed Mesa packages, `+cix` | [ginkage/mesa-cix](https://github.com/ginkage/mesa-cix) (branch `cix`) | Armbian's Mesa plus zink on libmali (desktop GL 4.6) |
 | `xwayland`, `+cixmali` | [ginkage/xserver](https://github.com/ginkage/xserver) (branch `24.1.10`) | Xwayland with glamor on libmali |
 
 ```sh
@@ -19,9 +19,9 @@ sh install-rk-gpu.sh -n   # dry run: what would be downloaded and installed
 sh install-rk-gpu.sh      # install (asks for sudo and for apt's confirmation), then reboot
 ```
 
-It replaces every installed package built from Mesa's source with the `+rk` build (they are version-locked together), installs the kernel headers DKMS needs if they are missing, pins the Mesa and Xwayland builds (`/etc/apt/preferences.d/rk-gpu.pref`), and runs `mali-switch mali`.
+It replaces every installed package built from Mesa's source with the `+cix` build (they are version-locked together), installs the kernel headers DKMS needs if they are missing, pins the Mesa and Xwayland builds (`/etc/apt/preferences.d/rk-gpu.pref`), and runs `mali-switch mali`.
 
-The WSI layer reports the Mali driver as it is, because the `+rk` Mesa trusts it to pass rendering fences on to the compositor. With a stock Mesa, set `WSI_REPORT_LAYERED_DRIVER=1`, or zink waits for every frame before presenting it.
+The WSI layer reports the Mali driver as it is, because mesa-cix's Mesa trusts it to pass rendering fences on to the compositor. With a stock Mesa, set `WSI_REPORT_LAYERED_DRIVER=1`, or zink waits for every frame before presenting it.
 
 ## EGL routing
 

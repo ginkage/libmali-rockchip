@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT
 # Install the RK3588 vendor GPU stack on Armbian (edge kernel) from the latest GitHub releases:
 # mali-valhall-g610-dkms (Mali kbase), libmali-valhall-g610-g29p1 (libmali, its glvnd EGL vendor and
-# the WSI layer), mesa-cix's Rockchip build (zink for desktop GL, replacing the installed Mesa
-# packages) and xwayland +cixmali. Then switch to the vendor stack; reboot to use it. The kernel needs
+# the WSI layer), mesa-cix's Mesa (Armbian's, plus zink for desktop GL on libmali, replacing the installed
+# Mesa packages) and xwayland +cixmali. Then switch to the vendor stack; reboot to use it. The kernel needs
 # mali-dkms's kernel-patches (0002 and 0003). Nothing here depends on the running kernel, so it also
 # runs in an image build's chroot (Armbian's customize-image.sh, with -y).
 #   sh install-rk-gpu.sh [-n] [-y]   -n: dry run (shows what apt would do, changes nothing)
@@ -23,9 +23,9 @@ fetch() { # repo, asset regex: download the newest release asset matching it (on
 }
 fetch mali-dkms 'mali-valhall-g610-dkms_'; fetch libmali-rockchip 'libmali-valhall-g610-g29p1_'; fetch xserver 'xwayland_24\.'
 for p in $(dpkg-query -W -f '${db:Status-Abbrev} ${Package} ${source:Package}\n' | awk '$1 == "ii" && $3 == "mesa" {print $2}'); do
-	# every installed binary of the Mesa source (they are version-locked together), in mesa-cix's
-	# Rockchip build (+rk; the CIX build is +cix)
-	fetch mesa-cix "${p%%:*}_[^/]*%2Brk"
+	# every installed binary of the Mesa source (they are version-locked together), in mesa-cix's build
+	# (+cix, for both SoCs; older +rk releases are mesaaco's Mesa)
+	fetch mesa-cix "${p%%:*}_[^/]*%2Bcix"
 done
 # DKMS builds the module for every kernel with headers: Armbian's package, at the installed kernel's version.
 . /etc/armbian-release
@@ -33,6 +33,7 @@ h=linux-headers-$BRANCH-$LINUXFAMILY
 hdr=; dpkg-query -W -f '${db:Status-Abbrev}' "$h" 2>/dev/null | grep -q '^ii' || hdr="$h=$(dpkg-query -W -f '${Version}' "linux-image-$BRANCH-$LINUXFAMILY")"
 if [ -n "$dry" ]; then ls "$dir"; apt-get -s install $hdr "$dir"/*.deb | grep -E '^(Inst|Remv)|upgraded'; exit; fi
 # Keep these builds: a newer distro Mesa or Xwayland would otherwise replace them (and drop the Mali changes).
-printf 'Package: src:mesa\nPin: version /\\+rk/\nPin-Priority: 1001\n\nPackage: xwayland\nPin: version /\\+cixmali/\nPin-Priority: 1001\n' > /etc/apt/preferences.d/rk-gpu.pref
-apt-get install $yes $hdr "$dir"/*.deb
+printf 'Package: src:mesa\nPin: version /\\+cix/\nPin-Priority: 1001\n\nPackage: xwayland\nPin: version /\\+cixmali/\nPin-Priority: 1001\n' > /etc/apt/preferences.d/rk-gpu.pref
+# --allow-downgrades: Armbian may have rebuilt the same Mesa with a higher revision.
+apt-get install $yes --allow-downgrades $hdr "$dir"/*.deb
 mali-switch mali && echo "Reboot to start the vendor stack (sudo mali-switch panthor + reboot switches back)."
