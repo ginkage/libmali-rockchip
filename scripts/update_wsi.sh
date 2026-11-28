@@ -27,10 +27,16 @@
 set -u
 
 # Pinned source artifact (override with $WSI_DEB_URL or the first argument).
-DEFAULT_WSI_DEB_URL="https://github.com/ginkage/vulkan-wsi-layer/releases/download/v1.3.276-1-e890be6/libvulkan-wsi-layer_1.3.276-1_arm64.deb"
+DEFAULT_WSI_DEB_URL="https://github.com/ginkage/vulkan-wsi-layer/releases/download/v1.3.276-1-d088b3f/libvulkan-wsi-layer_1.3.276-1_arm64.deb"
+DEFAULT_WSI_DEB_SHA256="a09ffcbc18cf6d98e4a2e2b9a4a5230dc81e76885f8d38c495350ca89faac214"
 
 SRC="${1:-${WSI_DEB_URL:-$DEFAULT_WSI_DEB_URL}}"
-WSI_DEB_SHA256="${WSI_DEB_SHA256:-}"
+# The pinned artifact is checked against its pinned hash; others only with $WSI_DEB_SHA256.
+if [ "$SRC" = "$DEFAULT_WSI_DEB_URL" ]; then
+	WSI_DEB_SHA256="${WSI_DEB_SHA256:-$DEFAULT_WSI_DEB_SHA256}"
+else
+	WSI_DEB_SHA256="${WSI_DEB_SHA256:-}"
+fi
 
 # Resolve repo root from this script's location, so CWD does not matter.
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)

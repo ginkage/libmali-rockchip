@@ -5,6 +5,8 @@ libmali (1.10-1+rk1) unstable; urgency=medium
   * mali-switch: switch between valhall_kbase + libmali and panthor + Mesa;
     libmali's ICDs, GBM and WSI layer resolve only in mali mode
   * scripts/install-rk-gpu.sh: install the RK3588 stack from GitHub releases
+  * wsi: move to layer d088b3f, which reports the Mali driver as it is (not
+    layered on PanVK) unless WSI_REPORT_LAYERED_DRIVER=1
 
  -- Ivan Podogov <ginkage.uk@gmail.com>  Sat, 28 Nov 2026 15:20:42 +0000
 
